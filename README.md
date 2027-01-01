@@ -2,7 +2,7 @@
 
 > 本手册整理了从**本地隔离环境部署**、**住宅 IP 搭建**、**美区 App Store 订阅付款**到**触发 KYC 实名认证避坑通关**的全流程操作说明，以及适合拥有海外资源用户的进阶替代方案。
 >
-> 📄 需要离线阅读或转发给朋友？可直接下载仓库内置的 **[PDF 排版版手册](./docs/claude-deployment-guide.pdf)**。
+> 📄 [旧版 PDF 手册](./docs/claude-deployment-guide.pdf) 使用旧版隔离方案。安装 Claude Cage 和配置电脑端网络，请以本页为准。
 
 ---
 
@@ -10,9 +10,9 @@
 
 ```mermaid
 flowchart TD
-    A["1. 准备材料与账号"] --> B["2. Docker 部署 Goldcage 隔离环境"]
+    A["1. 准备材料与账号"] --> B["2. 安装 Claude Cage 桌面版"]
     B --> C["3. 购买 VPS 并搭建 3x-ui 节点"]
-    C --> D["4. 开启 TUN + 全局代理并测试 Claude"]
+    C --> D["4. 在 Cage 中配置网络并测试 Claude"]
     D --> E["5. 美区 Apple ID 准备支付并在 iPhone 订阅"]
     E --> F{"是否触发 KYC 认证？"}
     F -- "未触发" --> H["7. 停用手机端，电脑端长期使用"]
@@ -26,7 +26,7 @@ flowchart TD
 
 | 准备项 | 用途说明 | 备注 |
 | :--- | :--- | :--- |
-| **电脑** | 运行 Docker 隔离环境及日常主力使用 Claude | 推荐配合 WorkBuddy 等 AI Agent 辅助部署与排错 |
+| **电脑** | 安装 Claude Cage，在隔离环境中使用 Claude | 按操作系统和处理器架构选择安装包 |
 | **苹果手机（iPhone）** | 仅用于通过美区 App Store 订阅付款，以及必要时扫码做 KYC | 订阅完成后请勿在手机端日常使用 Claude |
 | **美区 Apple ID** | 用于下载 Claude App 并完成苹果内购订阅 | 可购买官方礼品卡充值余额，或绑定虚拟卡（按需选择） |
 | **有效中国护照** | 若触发 KYC 实名认证时用于拍摄核验 | 暂未办理可按需再办：工本费约 120 元，现场办理约 30 分钟，邮寄约 1 周到手 |
@@ -35,16 +35,16 @@ flowchart TD
 
 ---
 
-## 第一步：部署电脑端隔离 Linux 环境（Goldcage）
+## 第一步：安装 Claude Cage 桌面版
 
-为了隔离本地环境且避免传统虚拟机的高资源占用，推荐在电脑的 Docker 中部署开源项目 **Goldcage**（在 Docker 内运行隔离 Linux 环境）：
+[Claude Cage](https://github.com/Lee-xeo/Claude-Cage) 在本机管理独立的 Debian 13 环境，可以在同一个工作台里使用浏览器、Claude Code 和 Claude Desktop。
 
-1. **项目地址**：[jidouqie/goldcage (GitHub)](https://github.com/jidouqie/goldcage)
-2. **推荐部署方式**：直接让 **WorkBuddy** 等 AI Agent 读取项目并协助完成部署。
-3. **原理与详细说明书**：参考博主“吉豆茄”编写的官方文档：[Goldcage 使用说明书（飞书文档）](https://vvffnxnjwe1.feishu.cn/docx/PfvJda9cDoKiicxshoFcQEPUnnc)
+1. **下载安装包**。打开 [GitHub Releases](https://github.com/Lee-xeo/Claude-Cage/releases)，选择与电脑系统和处理器架构匹配的桌面版，按[安装与首次启动指南](https://claude-cage.com/docs/installation/)完成安装。
+2. **创建 Cage 账户**。首次打开应用时按提示创建账户。这个账户用于进入 Cage 工作台，之后还需要单独登录 Claude。
+3. **选择存储位置**。在“系统与存储”中确认环境数据目录，预留足够空间存放系统镜像和虚拟磁盘。
 
 > [!TIP]
-> 后续如何在该隔离 Linux 环境中操作和使用 Claude，如遇命令行或环境配置问题，同样可以直接询问 WorkBuddy 按指引解决。
+> 看到代理配置页面时，如果已有可用配置，可以直接跳到第三步。需要自建节点的读者先完成第二步，再回到这个页面继续。
 
 ---
 
@@ -73,15 +73,16 @@ flowchart TD
 > [!IMPORTANT]
 > **两个关键避坑点**：
 > 1. **Clash 协议兼容**：3x-ui 面板初始生成的连接协议默认无法直接接入 Clash 客户端（未开启兼容协议）。遇到此问题直接把配置情况发给 WorkBuddy，按步骤开启对应协议即可解决。
-> 2. **代理模式要求**：日常使用 Claude 时，代理客户端务必开启 **TUN 模式** 和 **全局代理（Global）**。
+> 2. **电脑端代理设置**：Claude Cage 独立管理隔离环境的网络。请在 Cage 内选择并应用代理，电脑端无需额外开启全局代理或 TUN 模式。
 
 ---
 
 ## 第三步：环境测试与美区支付方式准备
 
-1. **验证 Claude 连通性**
-   - 完成 Goldcage 与住宅 IP 配置后，开启 **TUN + 全局代理**，在电脑隔离环境中打开 Claude。
-   - 注册并登录账号（可使用 Google 账号），先发送几条中文对话测试连通性（正常中文对话无问题）。
+1. **配置 Claude Cage 并验证连通性**
+   - 在首次安装的代理页面导入已有配置或节点链接，选择出口并点击“应用代理”。已进入工作台的用户可从“设置 → 网络与代理”修改配置，详见[网络与代理指南](https://claude-cage.com/docs/network/)。
+   - 按提示启动环境，等待镜像下载、校验和安装完成。网络与隔离检查通过后，点击“进入工作台”。如果检查失败，先查看“操作详情”中的错误提示。
+   - 在工作台内打开浏览器，访问 [Claude](https://claude.ai/)，注册或登录 Claude 账号，发送一条测试消息并确认能收到回复。
 2. **准备美区 App Store 付款方式**（根据自身情况选择适合的支付方式）
    - 在 iPhone 上登录**美区 Apple ID**。
    - **方式一：官网购买礼品卡**：访问 [Apple 官方礼品卡购买页](https://www.apple.com/shop/buy-giftcard/giftcard) 购买美区礼品卡，将兑换码充值到自己的美区 Apple ID 余额中。
@@ -165,7 +166,7 @@ flowchart TD
 
 - **防 IP 泄漏**：手机端极易因切换蜂窝网络、代理掉线或忘记开全局而暴露真实 IP，导致账号风控封禁，得不偿失。
 - **自动续费机制**：通过 App Store（或虚拟卡）成功订阅后，系统每月会自动扣款续费（只需确保美区 Apple ID 余额充足即可），完全无需再次打开手机端 Claude。
-- **日常使用**：今后仅在电脑端的 **Goldcage 隔离环境 + 住宅 IP（全局 + TUN 模式）** 下安心使用 Claude。
+- **日常使用**：在电脑上启动 Claude Cage，确认网络与隔离检查通过后，从工作台打开 Claude。
 
 ---
 
@@ -185,8 +186,8 @@ flowchart TD
 
 | 资源名称 | 链接地址 | 用途 |
 | :--- | :--- | :--- |
-| **Goldcage 项目仓库** | https://github.com/jidouqie/goldcage | Docker 部署轻量级隔离 Linux 环境 |
-| **吉豆茄使用说明书** | https://vvffnxnjwe1.feishu.cn/docx/PfvJda9cDoKiicxshoFcQEPUnnc | Goldcage 部署原理与详细图文教程 |
+| **Claude Cage 项目仓库** | https://github.com/Lee-xeo/Claude-Cage | 项目介绍与桌面版下载 |
+| **Claude Cage 使用文档** | https://claude-cage.com/docs/ | 安装、网络配置与故障排查 |
 | **芝士知识搭建教程** | https://www.youtube.com/watch?v=ut3F2zhbsGI&t=902s | 3x-ui 住宅 IP / 自建家宽代理教学 |
 | **ZoroCloud VPS 购买** | https://my.zorocloud.com/aff.php?aff=3293 | 选购美国原生双 ISP VPS（约 ¥34.80/月） |
 | **Apple 官方礼品卡** | https://www.apple.com/shop/buy-giftcard/giftcard | 购买美区苹果礼品卡为 App Store 充值 |
